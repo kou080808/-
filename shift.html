@@ -1,0 +1,2317 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ShiftCraft Pro - 2週間シフト作成＆最適化</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar & Touch Optimization */
+    ::-webkit-scrollbar { height: 4px; width: 4px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen pb-24">
+
+  <!-- Mobile Outer Container -->
+  <div class="max-w-xl mx-auto min-h-screen bg-white shadow-xl flex flex-col relative">
+
+    <!-- Header Bar -->
+    <header class="bg-slate-900 text-white p-4 sticky top-0 z-30 shadow-md">
+      <div class="flex justify-between items-center">
+        <div class="flex items-center space-x-2">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white font-bold text-lg shadow">
+            <i class="fa-solid fa-layer-group"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-base tracking-wide flex items-center gap-1">
+              ShiftCraft Pro
+              <span class="text-[10px] bg-blue-500/30 text-blue-300 px-1.5 py-0.5 rounded font-mono">v6.0</span>
+            </h1>
+            <p class="text-xs text-slate-400" id="header-period-text">2週間シフト管理</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openModal('modal-help')" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center justify-center transition active:scale-95" title="使い方ガイド（ヘルプ）" aria-label="ヘルプを開く">
+            <i class="fa-solid fa-question text-xs"></i>
+          </button>
+          <button onclick="autoGenerateShifts()" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-xs px-3.5 py-2 rounded-xl shadow-lg shadow-blue-500/20 active:scale-95 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-wand-magic-sparkles text-amber-300 animate-pulse"></i>
+            自動生成
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-3">
+
+      <!-- ==================== TAB 1: お休み希望・特別設定 ==================== -->
+      <section id="tab-off" class="tab-content active">
+        <!-- Sub-Segment Switcher -->
+        <div class="flex p-1 bg-slate-100 rounded-xl mb-3 border border-slate-200">
+          <button id="seg-btn-off" onclick="switchOffSegment('off')" class="flex-1 py-1.5 text-xs font-bold rounded-lg text-blue-700 bg-white shadow-sm transition">
+            📅 お休み希望一覧
+          </button>
+          <button id="seg-btn-special" onclick="switchOffSegment('special')" class="flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-500 transition">
+            ✨ 特別設定 (多忙日・研修)
+          </button>
+        </div>
+
+        <!-- SEGMENT: お休み希望 -->
+        <div id="segment-off-content">
+          <!-- Horizontal Staff Selector Pills -->
+          <div class="mb-3">
+            <div class="text-[11px] font-bold text-slate-500 mb-1.5 flex justify-between items-center px-1">
+              <span>スタッフを選択 (横スクロール)</span>
+              <span id="off-summary-count" class="text-blue-600"></span>
+            </div>
+            <div id="staff-pill-container" class="flex space-x-2 overflow-x-auto pb-1 no-scrollbar">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- Selected Staff Summary Bar -->
+          <div id="staff-off-header-bar" class="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-xl p-3 mb-3 shadow-sm flex items-center justify-between">
+            <!-- Rendered via JS -->
+          </div>
+
+          <!-- Quick Legend Bar -->
+          <div class="bg-blue-50 border border-blue-100 rounded-xl p-2.5 mb-3 text-[11px] text-blue-900 flex items-center justify-between">
+            <div class="flex items-center gap-1">
+              <i class="fa-solid fa-circle-info text-blue-500"></i>
+              <span><b>タップ切り替え:</b> ○ 出勤OK ⇔ ✕ 休み希望</span>
+            </div>
+            <span class="text-slate-400">|</span>
+            <span class="text-xs font-semibold text-blue-700">⏰ ボタンで時間指定</span>
+          </div>
+
+          <!-- 14-Day List Layout (Grouped by Week 1 and Week 2) -->
+          <div class="space-y-4">
+            <!-- Week 1 Section -->
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+              <div class="bg-slate-800 text-white px-3 py-2 text-xs font-bold flex justify-between items-center">
+                <span class="flex items-center gap-1.5">
+                  <span class="bg-blue-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-[10px]">1</span>
+                  第1週お休み希望
+                </span>
+                <span id="week1-range-label" class="text-slate-400 font-normal text-[11px]"></span>
+              </div>
+              <div id="week1-off-list" class="divide-y divide-slate-100">
+                <!-- Rendered via JS -->
+              </div>
+            </div>
+
+            <!-- Week 2 Section -->
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+              <div class="bg-slate-800 text-white px-3 py-2 text-xs font-bold flex justify-between items-center">
+                <span class="flex items-center gap-1.5">
+                  <span class="bg-indigo-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-[10px]">2</span>
+                  第2週お休み希望
+                </span>
+                <span id="week2-range-label" class="text-slate-400 font-normal text-[11px]"></span>
+              </div>
+              <div id="week2-off-list" class="divide-y divide-slate-100">
+                <!-- Rendered via JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEGMENT: 特別設定 -->
+        <div id="segment-special-content" class="hidden space-y-4">
+          <!-- Busy Day Extra Headcount -->
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-sm text-slate-800 mb-1 flex items-center gap-2">
+              <i class="fa-solid fa-fire text-amber-500"></i>
+              繁忙日・増員設定 (特定日の必要人数追加)
+            </h3>
+            <p class="text-xs text-slate-500 mb-3">土日やイベント日にシフト枠の必要人数を+1名以上追加できます。</p>
+            
+            <div class="grid grid-cols-2 gap-2 mb-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">対象日</label>
+                <select id="busy-day-select" class="w-full text-xs p-2 rounded-lg border border-slate-300 bg-slate-50">
+                  <!-- Rendered via JS -->
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">増員枠 (時間帯)</label>
+                <select id="busy-slot-select" class="w-full text-xs p-2 rounded-lg border border-slate-300 bg-slate-50">
+                  <option value="early">早朝 (06:00〜13:00)</option>
+                  <option value="day">昼勤 (13:00〜17:00)</option>
+                  <option value="evening">夕勤 (17:00〜21:30)</option>
+                  <option value="night">夜勤 (21:30〜06:00)</option>
+                </select>
+              </div>
+            </div>
+
+            <button onclick="addBusyDaySetting()" class="w-full bg-slate-800 text-white font-bold text-xs py-2 rounded-xl hover:bg-slate-700 transition">
+              ➕ 増員設定を保存
+            </button>
+
+            <!-- List of busy day settings -->
+            <div id="busy-day-list" class="mt-3 space-y-1.5">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: シフト表 ==================== -->
+      <section id="tab-schedule" class="tab-content">
+        <!-- Week Selector & Actions -->
+        <div class="flex items-center justify-between mb-3 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex space-x-1">
+            <button id="week-tab-1" onclick="switchScheduleWeek(1)" class="px-3 py-1.5 text-xs font-bold rounded-xl bg-blue-600 text-white shadow-sm transition">
+              第1週
+            </button>
+            <button id="week-tab-2" onclick="switchScheduleWeek(2)" class="px-3 py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+              第2週
+            </button>
+          </div>
+          <div class="flex items-center space-x-2">
+            <button onclick="clearSchedule()" class="text-slate-500 hover:text-red-600 text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-red-200 transition">
+              <i class="fa-solid fa-trash-can mr-1"></i>クリア
+            </button>
+            <button onclick="autoGenerateShifts()" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold text-xs px-3 py-1.5 rounded-xl shadow-md flex items-center gap-1 active:scale-95 transition">
+              <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>自動生成
+            </button>
+          </div>
+        </div>
+
+        <!-- Warnings / Summary Bar -->
+        <div id="schedule-warning-banner" class="hidden mb-3 bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs text-amber-900 flex items-center gap-2">
+          <i class="fa-solid fa-triangle-exclamation text-amber-500 text-sm"></i>
+          <span id="schedule-warning-text"></span>
+        </div>
+
+        <!-- Schedule Matrix Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto no-scrollbar">
+            <table class="w-full text-left border-collapse min-w-[500px]">
+              <thead>
+                <tr class="bg-slate-900 text-white text-[11px]">
+                  <th class="p-2.5 w-24 text-center font-bold">日付</th>
+                  <th class="p-2 border-l border-slate-800 text-center font-semibold">早朝<br><span class="text-[9px] font-normal text-slate-400">06:00-13:00</span></th>
+                  <th class="p-2 border-l border-slate-800 text-center font-semibold">昼勤<br><span class="text-[9px] font-normal text-slate-400">13:00-17:00</span></th>
+                  <th class="p-2 border-l border-slate-800 text-center font-semibold">夕勤<br><span class="text-[9px] font-normal text-slate-400">17:00-21:30</span></th>
+                  <th class="p-2 border-l border-slate-800 text-center font-semibold">夜勤<br><span class="text-[9px] font-normal text-slate-400">21:30-06:00</span></th>
+                </tr>
+              </thead>
+              <tbody id="schedule-table-body" class="divide-y divide-slate-100 text-xs">
+                <!-- Rendered via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: スタッフ管理 ==================== -->
+      <section id="tab-staff" class="tab-content">
+        <div class="flex justify-between items-center mb-3">
+          <div>
+            <h2 class="font-bold text-sm text-slate-800">登録スタッフ一覧</h2>
+            <p class="text-xs text-slate-500">条件やルーティン、年収制限の個別設定</p>
+          </div>
+          <button onclick="openAddStaffModal()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3 py-2 rounded-xl shadow transition flex items-center gap-1">
+            <i class="fa-solid fa-user-plus"></i> 追加
+          </button>
+        </div>
+
+        <div id="staff-card-list" class="space-y-3">
+          <!-- Rendered via JS -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: 画像・設定 ==================== -->
+      <section id="tab-export" class="tab-content space-y-4">
+        <!-- Help Guide Shortcut -->
+        <div class="bg-gradient-to-r from-blue-50 to-indigo-50 p-3.5 rounded-2xl border border-blue-200 shadow-sm flex items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-xs text-blue-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-book-open text-blue-600"></i>
+              操作に迷ったらこちら
+            </h3>
+            <p class="text-[11px] text-blue-700/80 mt-0.5">基本の流れや警告バッジの意味を確認できます</p>
+          </div>
+          <button onclick="openModal('modal-help')" class="flex-shrink-0 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm active:scale-95 transition">
+            📖 使い方ガイドを見る
+          </button>
+        </div>
+
+        <!-- Date Setup -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-sm text-slate-800 mb-2 flex items-center gap-2">
+            <i class="fa-solid fa-calendar-days text-blue-600"></i>
+            シフト対象期間設定
+          </h3>
+          <div class="flex items-center gap-3">
+            <input type="date" id="input-start-date" class="text-xs p-2 rounded-xl border border-slate-300 bg-slate-50 font-bold" onchange="updateStartDate(this.value)">
+            <span class="text-xs text-slate-500">開始日から2週間が対象となります</span>
+          </div>
+        </div>
+
+        <!-- Default Required Staff Counts -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-sm text-slate-800 mb-2 flex items-center gap-2">
+            <i class="fa-solid fa-users text-indigo-600"></i>
+            標準必要人数設定 (1枠あたり)
+          </h3>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="flex items-center justify-between p-2 bg-slate-50 rounded-xl border border-slate-200">
+              <span>早朝 (06-13)</span>
+              <input type="number" id="req-early" min="0" max="10" class="w-12 text-center p-1 rounded border border-slate-300 font-bold" onchange="updateRequiredCounts()">
+            </div>
+            <div class="flex items-center justify-between p-2 bg-slate-50 rounded-xl border border-slate-200">
+              <span>昼勤 (13-17)</span>
+              <input type="number" id="req-day" min="0" max="10" class="w-12 text-center p-1 rounded border border-slate-300 font-bold" onchange="updateRequiredCounts()">
+            </div>
+            <div class="flex items-center justify-between p-2 bg-slate-50 rounded-xl border border-slate-200">
+              <span>夕勤 (17-21:30)</span>
+              <input type="number" id="req-evening" min="0" max="10" class="w-12 text-center p-1 rounded border border-slate-300 font-bold" onchange="updateRequiredCounts()">
+            </div>
+            <div class="flex items-center justify-between p-2 bg-slate-50 rounded-xl border border-slate-200">
+              <span>夜勤 (21:30-06)</span>
+              <input type="number" id="req-night" min="0" max="10" class="w-12 text-center p-1 rounded border border-slate-300 font-bold" onchange="updateRequiredCounts()">
+            </div>
+          </div>
+        </div>
+
+        <!-- PNG Image Generation & Export -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-image text-emerald-600"></i>
+            シフト表 高画質画像生成 (LINE送信・保存用)
+          </h3>
+          <p class="text-xs text-slate-500">第1週と第2週のキレイな高解像度画像を出力します。</p>
+
+          <button onclick="generateShiftImages()" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold text-xs py-2.5 rounded-xl shadow hover:opacity-95 transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            シフト画像を最新化・プレビュー生成
+          </button>
+
+          <!-- Previews -->
+          <div class="grid grid-cols-1 gap-3 pt-2">
+            <div class="border border-slate-200 rounded-xl p-2 bg-slate-50">
+              <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-bold text-slate-700">【第1週】画像プレビュー</span>
+                <button onclick="downloadWeekImage(1)" class="bg-blue-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg hover:bg-blue-700 transition">
+                  <i class="fa-solid fa-download mr-1"></i>保存
+                </button>
+              </div>
+              <img id="img-preview-week1" class="w-full rounded border border-slate-300 shadow-sm bg-white" alt="第1週シフト表">
+            </div>
+
+            <div class="border border-slate-200 rounded-xl p-2 bg-slate-50">
+              <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-bold text-slate-700">【第2週】画像プレビュー</span>
+                <button onclick="downloadWeekImage(2)" class="bg-blue-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg hover:bg-blue-700 transition">
+                  <i class="fa-solid fa-download mr-1"></i>保存
+                </button>
+              </div>
+              <img id="img-preview-week2" class="w-full rounded border border-slate-300 shadow-sm bg-white" alt="第2週シフト表">
+            </div>
+          </div>
+        </div>
+
+        <!-- Data Reset -->
+        <div class="pt-4 border-t border-slate-200 text-center">
+          <button onclick="resetToSampleData()" class="text-xs text-red-500 hover:text-red-700 font-semibold underline">
+            ⚠️ 初期サンプルデータに戻す
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-xl mx-auto bg-slate-900 text-slate-400 border-t border-slate-800 z-40">
+      <div class="grid grid-cols-4 text-center py-2 text-[10px] font-semibold">
+        <button onclick="switchTab('off')" id="nav-off" class="flex flex-col items-center gap-1 text-blue-400">
+          <i class="fa-solid fa-calendar-check text-base"></i>
+          <span>希望・特別</span>
+        </button>
+        <button onclick="switchTab('schedule')" id="nav-schedule" class="flex flex-col items-center gap-1 hover:text-white">
+          <i class="fa-solid fa-table-cells text-base"></i>
+          <span>シフト表</span>
+        </button>
+        <button onclick="switchTab('staff')" id="nav-staff" class="flex flex-col items-center gap-1 hover:text-white">
+          <i class="fa-solid fa-users text-base"></i>
+          <span>スタッフ</span>
+        </button>
+        <button onclick="switchTab('export')" id="nav-export" class="flex flex-col items-center gap-1 hover:text-white">
+          <i class="fa-solid fa-sliders text-base"></i>
+          <span>画像・設定</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Hidden Canvas Elements for PNG Generation -->
+  <canvas id="canvas-week1" style="display:none;"></canvas>
+  <canvas id="canvas-week2" style="display:none;"></canvas>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Modal 1: Cell Detail & Fine-Tuning -->
+  <div id="modal-cell-detail" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="bg-slate-900 text-white p-3 flex justify-between items-center">
+        <div>
+          <h3 id="modal-cell-title" class="font-bold text-sm">シフト枠の編集</h3>
+          <p id="modal-cell-subtitle" class="text-[11px] text-slate-400"></p>
+        </div>
+        <button onclick="closeModal('modal-cell-detail')" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      
+      <div class="p-4 overflow-y-auto space-y-4 flex-1">
+        <!-- Assigned Staff Fine-Tuning List -->
+        <div>
+          <h4 class="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5">
+            <i class="fa-solid fa-user-check text-blue-600"></i> 割り当て中スタッフ
+          </h4>
+          <div id="modal-assigned-staff-list" class="space-y-2">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+
+        <!-- Candidate Staff Add List -->
+        <div>
+          <h4 class="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5">
+            <i class="fa-solid fa-user-plus text-emerald-600"></i> スタッフを追加
+          </h4>
+          <div id="modal-candidate-staff-list" class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 bg-slate-50 border-t border-slate-200 text-right">
+        <button onclick="closeModal('modal-cell-detail')" class="bg-slate-800 text-white font-bold text-xs px-4 py-2 rounded-xl">
+          完了
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Day-Specific Time Override (Tab 1) -->
+  <div id="modal-day-override" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white p-3 flex justify-between items-center">
+        <div>
+          <h3 id="modal-override-title" class="font-bold text-sm">この日だけ時間指定</h3>
+          <p id="modal-override-subtitle" class="text-[11px] text-slate-400"></p>
+        </div>
+        <button onclick="closeModal('modal-day-override')" class="text-slate-400 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-4 space-y-3">
+        <p class="text-xs text-slate-600">勤務可能な時間帯を選択してください（複数可）</p>
+        
+        <div class="space-y-2 text-xs">
+          <label class="flex items-center gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer">
+            <input type="checkbox" id="chk-override-early" class="w-4 h-4 text-blue-600 rounded">
+            <span><b>早朝</b> (06:00〜13:00)</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer">
+            <input type="checkbox" id="chk-override-day" class="w-4 h-4 text-blue-600 rounded">
+            <span><b>昼勤</b> (13:00〜17:00)</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer">
+            <input type="checkbox" id="chk-override-evening" class="w-4 h-4 text-blue-600 rounded">
+            <span><b>夕勤</b> (17:00〜21:30)</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer" id="lbl-override-night">
+            <input type="checkbox" id="chk-override-night" class="w-4 h-4 text-blue-600 rounded">
+            <span><b>夜勤</b> (21:30〜06:00)</span>
+          </label>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button onclick="clearDayOverride()" class="flex-1 bg-slate-100 text-slate-700 font-bold text-xs py-2 rounded-xl border border-slate-200">
+            解除
+          </button>
+          <button onclick="saveDayOverride()" class="flex-1 bg-blue-600 text-white font-bold text-xs py-2 rounded-xl shadow">
+            保存する
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Routine Setup -->
+  <div id="modal-routine" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="bg-slate-900 text-white p-3 flex justify-between items-center">
+        <div>
+          <h3 id="modal-routine-title" class="font-bold text-sm">基本ルーティン設定</h3>
+          <p id="modal-routine-subtitle" class="text-[11px] text-slate-400"></p>
+        </div>
+        <button onclick="closeModal('modal-routine')" class="text-slate-400 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-4 space-y-4 overflow-y-auto flex-1">
+        <!-- 1-Tap Presets -->
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 mb-1.5">⚡ 1タッププリセット</label>
+          <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+            <button onclick="applyRoutinePreset('all_normal')" class="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 font-semibold border border-slate-200">全日通常</button>
+            <button onclick="applyRoutinePreset('weekday_day')" class="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 font-semibold border border-slate-200">平日 昼・夕</button>
+            <button onclick="applyRoutinePreset('weekend_main')" class="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 font-semibold border border-slate-200">土日メイン</button>
+            <button onclick="applyRoutinePreset('night_only')" class="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 font-semibold border border-slate-200">夜勤専属</button>
+            <button onclick="applyRoutinePreset('evenings')" class="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 font-semibold border border-slate-200">夕勤メイン</button>
+            <button onclick="applyRoutinePreset('all_fixed_off')" class="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 font-semibold border border-slate-200">すべて固定休</button>
+          </div>
+        </div>
+
+        <!-- Weekday List -->
+        <div id="routine-weekday-list" class="space-y-2">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+
+      <div class="p-3 bg-slate-50 border-t border-slate-200 text-right">
+        <button onclick="saveStaffRoutine()" class="bg-blue-600 text-white font-bold text-xs px-4 py-2 rounded-xl shadow">
+          保存する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Staff Detail & Tax Wall Simulator -->
+  <div id="modal-staff-detail" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="bg-slate-900 text-white p-3 flex justify-between items-center">
+        <div>
+          <h3 id="modal-staff-title" class="font-bold text-sm">スタッフ詳細・年収シミュレーター</h3>
+          <p id="modal-staff-subtitle" class="text-[11px] text-slate-400"></p>
+        </div>
+        <button onclick="closeModal('modal-staff-detail')" class="text-slate-400 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-4 space-y-4 overflow-y-auto flex-1">
+        <!-- Basic Info -->
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="col-span-2">
+            <label class="block font-bold text-slate-600 mb-1">氏名</label>
+            <input type="text" id="edit-staff-name" class="w-full p-2 rounded-xl border border-slate-300 bg-slate-50">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">区分 (役割)</label>
+            <select id="edit-staff-role" class="w-full p-2 rounded-xl border border-slate-300 bg-slate-50">
+              <option value="店長">店長 (責任者)</option>
+              <option value="大人">大人 (責任者/通常)</option>
+              <option value="高校生">高校生 (夜勤不可)</option>
+              <option value="新人">新人 (研修生)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">時給 (円)</label>
+            <input type="number" id="edit-staff-wage" class="w-full p-2 rounded-xl border border-slate-300 bg-slate-50">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">週の出勤上限 (日)</label>
+            <input type="number" id="edit-staff-weekly-limit" min="1" max="7" class="w-full p-2 rounded-xl border border-slate-300 bg-slate-50">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">月の出勤上限 (日)</label>
+            <input type="number" id="edit-staff-monthly-limit" min="1" max="31" class="w-full p-2 rounded-xl border border-slate-300 bg-slate-50">
+          </div>
+        </div>
+
+        <!-- Allowed Shift Checkboxes -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">入れる時間帯</label>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <label class="flex items-center gap-2 p-2 bg-slate-50 rounded-lg border border-slate-200">
+              <input type="checkbox" id="edit-shift-early" class="rounded text-blue-600"> 早朝 (06-13)
+            </label>
+            <label class="flex items-center gap-2 p-2 bg-slate-50 rounded-lg border border-slate-200">
+              <input type="checkbox" id="edit-shift-day" class="rounded text-blue-600"> 昼勤 (13-17)
+            </label>
+            <label class="flex items-center gap-2 p-2 bg-slate-50 rounded-lg border border-slate-200">
+              <input type="checkbox" id="edit-shift-evening" class="rounded text-blue-600"> 夕勤 (17-21:30)
+            </label>
+            <label class="flex items-center gap-2 p-2 bg-slate-50 rounded-lg border border-slate-200">
+              <input type="checkbox" id="edit-shift-night" class="rounded text-blue-600"> 夜勤 (21:30-06)
+            </label>
+          </div>
+        </div>
+
+        <!-- Tax Wall Simulator -->
+        <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-3.5 shadow-md space-y-2.5">
+          <div class="flex justify-between items-center">
+            <h4 class="font-bold text-xs flex items-center gap-1.5 text-indigo-200">
+              <i class="fa-solid fa-calculator"></i> 年収の壁シミュレーター
+            </h4>
+            <select id="sim-wall-select" onchange="renderTaxWallSimulator()" class="bg-slate-800 text-white text-[11px] px-2 py-1 rounded-lg border border-indigo-400/30">
+              <option value="1030000">103万円の壁</option>
+              <option value="1060000">106万円の壁</option>
+              <option value="1300000">130万円の壁</option>
+              <option value="1600000">160万円の壁</option>
+            </select>
+          </div>
+
+          <div class="text-xs">
+            <label class="block text-[10px] text-slate-300 mb-1">今年の累計支給額 (円)</label>
+            <input type="number" id="edit-staff-ytd" class="w-full p-1.5 rounded-lg bg-slate-800 text-white border border-slate-700 text-xs" onchange="renderTaxWallSimulator()">
+          </div>
+
+          <!-- Progress Bar & Result -->
+          <div id="sim-result-box" class="space-y-1.5 pt-1">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
+        <button onclick="deleteStaff()" class="text-red-500 hover:text-red-700 font-bold text-xs px-2">
+          削除する
+        </button>
+        <button onclick="saveStaffDetail()" class="bg-blue-600 text-white font-bold text-xs px-4 py-2 rounded-xl shadow">
+          保存する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Add New Staff -->
+  <div id="modal-add-staff" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-slate-900 text-white p-3 flex justify-between items-center">
+        <h3 class="font-bold text-sm">新規スタッフ追加</h3>
+        <button onclick="closeModal('modal-add-staff')" class="text-slate-400 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-4 space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">氏名</label>
+          <input type="text" id="add-staff-name" placeholder="例: Yamada Taro" class="w-full p-2 rounded-xl border border-slate-300 bg-slate-50">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">区分 (役割)</label>
+          <select id="add-staff-role" class="w-full p-2 rounded-xl border border-slate-300 bg-slate-50">
+            <option value="大人">大人 (責任者/通常)</option>
+            <option value="店長">店長 (責任者)</option>
+            <option value="高校生">高校生 (夜勤不可)</option>
+            <option value="新人">新人 (研修生)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">時給 (円)</label>
+          <input type="number" id="add-staff-wage" value="1050" class="w-full p-2 rounded-xl border border-slate-300 bg-slate-50">
+        </div>
+        <button onclick="saveNewStaff()" class="w-full bg-blue-600 text-white font-bold text-xs py-2.5 rounded-xl shadow mt-2">
+          追加登録する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 6: Help / User Guide -->
+  <div id="modal-help" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="bg-slate-900 text-white p-3.5 flex justify-between items-center">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-white text-xs">
+            <i class="fa-solid fa-book-open"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm">使い方ガイド（ヘルプ）</h3>
+            <p class="text-[11px] text-slate-400">ShiftCraft Pro の操作マニュアル</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-help')" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4 flex-1 text-xs text-slate-700 leading-relaxed">
+        <!-- 1. Quick 4 Steps -->
+        <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-3.5 space-y-2">
+          <h4 class="font-bold text-sm text-blue-900 flex items-center gap-1.5">
+            🚀 かんたん4ステップ（基本の流れ）
+          </h4>
+          <ol class="space-y-1.5 text-xs text-slate-700">
+            <li class="flex items-start gap-2">
+              <span class="flex-shrink-0 w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-[10px] flex items-center justify-center mt-0.5">1</span>
+              <span><b>スタッフ・ルーティンを確認</b>（「スタッフ」タブ）</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="flex-shrink-0 w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-[10px] flex items-center justify-center mt-0.5">2</span>
+              <span><b>休み希望・特別設定を入力</b>（「希望・特別」タブ）</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="flex-shrink-0 w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-[10px] flex items-center justify-center mt-0.5">3</span>
+              <span><b>「自動生成」を押して必要に応じて微調整</b>（「シフト表」タブ）</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="flex-shrink-0 w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-[10px] flex items-center justify-center mt-0.5">4</span>
+              <span><b>第1週・第2週の画像を出力してLINEで共有</b>（「画像・設定」タブ）</span>
+            </li>
+          </ol>
+        </div>
+
+        <!-- 2. Detailed Tab Guides (Accordions) -->
+        <div class="space-y-2">
+          <h4 class="font-bold text-sm text-slate-800 flex items-center gap-1.5 px-0.5">
+            📱 画面ごとの詳しい使い方
+          </h4>
+
+          <details class="group bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+            <summary class="p-3 font-bold text-slate-800 cursor-pointer list-none flex items-center justify-between hover:bg-slate-100 transition">
+              <span>📅 希望・特別タブ</span>
+              <i class="fa-solid fa-chevron-down text-slate-400 text-[10px] group-open:rotate-180 transition-transform"></i>
+            </summary>
+            <div class="px-3 pb-3 pt-1 text-slate-600 border-t border-slate-200/60 space-y-1.5">
+              <p>上部のスタッフ一覧から対象者を選び、日付行をタップするだけで <b>○ 出勤OK ⇔ ✕ 休み希望</b>、または <b>休 固定休 ⇔ ✨ 臨時出勤OK</b> を切り替えられます。</p>
+              <p>右側の <b>⏰ ボタン</b> を押すと、その日だけ出勤できる時間帯を指定できます。</p>
+              <p>上部を「✨ 特別設定」に切り替えると、繁忙日の増員枠を追加できます。</p>
+            </div>
+          </details>
+
+          <details class="group bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+            <summary class="p-3 font-bold text-slate-800 cursor-pointer list-none flex items-center justify-between hover:bg-slate-100 transition">
+              <span>📊 シフト表タブ</span>
+              <i class="fa-solid fa-chevron-down text-slate-400 text-[10px] group-open:rotate-180 transition-transform"></i>
+            </summary>
+            <div class="px-3 pb-3 pt-1 text-slate-600 border-t border-slate-200/60 space-y-1.5">
+              <p>左軸＝日付、横軸＝4時間帯（早朝・昼勤・夕勤・夜勤）で表示されます。<b>「自動生成」</b>ボタンを押すと、ルールを守って2週間分を一括作成します。</p>
+              <p>各セルをタップすると、スタッフの追加・削除、<b>15分刻み（-15 / +15）</b>の時間微調整、休憩時間（0/30/45/60分）に応じた実働時間の自動計算ができます。</p>
+            </div>
+          </details>
+
+          <details class="group bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+            <summary class="p-3 font-bold text-slate-800 cursor-pointer list-none flex items-center justify-between hover:bg-slate-100 transition">
+              <span>👥 スタッフタブ</span>
+              <i class="fa-solid fa-chevron-down text-slate-400 text-[10px] group-open:rotate-180 transition-transform"></i>
+            </summary>
+            <div class="px-3 pb-3 pt-1 text-slate-600 border-t border-slate-200/60 space-y-1.5">
+              <p><b>店長・大人・高校生・新人</b>の4属性でスタッフを管理します。</p>
+              <p>カードの <b>「📅 ルーティン設定」</b> から曜日別の固定休をプリセット等で簡単に設定できます。</p>
+              <p><b>「⚙️ 詳細・年収」</b> では時給・週/月の上限回数・扶養の壁シミュレーション（103万/106万/130万/160万）を確認・編集できます。</p>
+            </div>
+          </details>
+
+          <details class="group bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+            <summary class="p-3 font-bold text-slate-800 cursor-pointer list-none flex items-center justify-between hover:bg-slate-100 transition">
+              <span>🖼️ 画像・設定タブ</span>
+              <i class="fa-solid fa-chevron-down text-slate-400 text-[10px] group-open:rotate-180 transition-transform"></i>
+            </summary>
+            <div class="px-3 pb-3 pt-1 text-slate-600 border-t border-slate-200/60 space-y-1.5">
+              <p>シフト開始日や各時間帯の標準必要人数を変更できます。</p>
+              <p>第1週・第2週の2枚に分かれた<b>高画質PNG画像</b>を生成でき、保存ボタンや画像の長押しでスマホに保存してLINE等でそのまま共有できます。</p>
+            </div>
+          </details>
+        </div>
+
+        <!-- 3. Warning Badges & Rules -->
+        <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 space-y-2">
+          <h4 class="font-bold text-sm text-amber-900 flex items-center gap-1.5">
+            ⚠️ 警告バッジ・自動生成ルールの見方
+          </h4>
+          <ul class="space-y-1.5 text-[11px] text-amber-950/90">
+            <li>• <b>自動生成の基本ルール：</b> 高校生の夜勤禁止、高校生のみの配置禁止、新人の単独配置禁止、夜勤明け（翌日早朝・昼勤）の自動回避を適用します。</li>
+            <li>• <span class="bg-amber-100 text-amber-800 font-bold px-1 rounded">不足</span>：必要人数に達していません。セルをタップしてスタッフを追加してください。</li>
+            <li>• <span class="bg-red-100 text-red-700 font-bold px-1 rounded">⚠️責任者不在</span>：店長または大人が1名も入っていません。責任者を1名以上追加してください。</li>
+            <li>• <span class="bg-pink-100 text-pink-700 font-bold px-1 rounded">⚠️高校生のみ</span> / <span class="bg-emerald-100 text-emerald-800 font-bold px-1 rounded">⚠️新人単独</span>：安全ルール違反です。大人または店長を一緒に配置してください。</li>
+          </ul>
+        </div>
+
+        <!-- 4. FAQ -->
+        <div class="space-y-2">
+          <h4 class="font-bold text-sm text-slate-800 flex items-center gap-1.5 px-0.5">
+            ❓ よくある質問 (FAQ)
+          </h4>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5 text-[11px]">
+            <div>
+              <p class="font-bold text-slate-800">Q. 自動生成で「不足」が出る時は？</p>
+              <p class="text-slate-600 mt-0.5">A. 休み希望や週/月の上限回数が厳しすぎる可能性があります。「希望・特別」タブで固定休を<b>✨ 臨時出勤OK</b>に変えるか、シフト表のセルをタップして手動で調整してください。</p>
+            </div>
+            <div class="pt-2 border-t border-slate-200">
+              <p class="font-bold text-slate-800">Q. 入力したデータはどこに保存される？</p>
+              <p class="text-slate-600 mt-0.5">A. お使いのスマホのブラウザ内（LocalStorage）に自動保存されます。アプリを閉じてもデータは残りますが、別のスマホとは同期されません。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 bg-slate-50 border-t border-slate-200 text-right">
+        <button onclick="closeModal('modal-help')" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-5 py-2 rounded-xl shadow transition">
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Message Container -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-11/12 max-w-md space-y-2"></div>
+
+  <!-- JavaScript Logic -->
+  <script>
+    // ==========================================
+    // 1. DATA CONSTANTS & SYSTEM STATE
+    // ==========================================
+    const STORAGE_KEY = 'shiftcraft_pro_v6';
+
+    const SHIFTS = {
+      early: { id: 'early', name: '早朝', time: '06:00〜13:00', defaultStart: '06:00', defaultEnd: '13:00', defaultHours: 7, colorClass: 'bg-amber-50 text-amber-800 border-amber-200' },
+      day: { id: 'day', name: '昼勤', time: '13:00〜17:00', defaultStart: '13:00', defaultEnd: '17:00', defaultHours: 4, colorClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+      evening: { id: 'evening', name: '夕勤', time: '17:00〜21:30', defaultStart: '17:00', defaultEnd: '21:30', defaultHours: 4.5, colorClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+      night: { id: 'night', name: '夜勤', time: '21:30〜06:00', defaultStart: '21:30', defaultEnd: '06:00', defaultHours: 8.5, colorClass: 'bg-purple-50 text-purple-800 border-purple-200' }
+    };
+
+    const ROLES = {
+      '店長': { label: '店長', icon: 'fa-user-gear', badgeClass: 'bg-purple-100 text-purple-800 border-purple-300', isLeader: true },
+      '大人': { label: '大人', icon: 'fa-user-check', badgeClass: 'bg-blue-100 text-blue-800 border-blue-300', isLeader: true },
+      '高校生': { label: '高校生', icon: 'fa-graduation-cap', badgeClass: 'bg-pink-100 text-pink-800 border-pink-300', isLeader: false },
+      '新人': { label: '新人', icon: 'fa-seedling', badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300', isLeader: false, isTrainee: true }
+    };
+
+    const WEEKDAYS = ['月', '火', '水', '木', '金', '土', '日'];
+
+    // Global State
+    let state = {
+      startDate: '2026-12-01',
+      requiredCounts: { early: 1, day: 2, evening: 2, night: 1 },
+      busyDays: {}, // e.g. "2026-12-06": { evening: 1 }
+      staff: [],
+      offRequests: {}, // { staffId: { dateStr: { type: 'off'|'extra_ok'|'override', slots: [] } } }
+      shiftAssignments: {} // { "2026-12-01_early": [ { staffId, startTime, endTime, breakMin } ] }
+    };
+
+    let activeTab = 'off';
+    let selectedStaffId = null;
+    let activeScheduleWeek = 1;
+    let currentCellModalKey = null; // "dateStr_slotKey"
+    let currentEditingStaffId = null;
+    let currentOverrideDate = null;
+
+    // Default Sample Data Generator
+    function getDefaultState() {
+      // Create 10 well-balanced staff members
+      const sampleStaff = [
+        { id: 's1', name: '佐藤 健', role: '店長', hourlyWage: 1300, weeklyLimit: 5, monthlyLimit: 22, ytdIncome: 780000, allowedShifts: ['early','day','evening','night'] },
+        { id: 's2', name: '田中 慎太郎', role: '大人', hourlyWage: 1150, weeklyLimit: 5, monthlyLimit: 20, ytdIncome: 650000, allowedShifts: ['early','day','evening','night'] },
+        { id: 's3', name: '鈴木 美咲', role: '大人', hourlyWage: 1050, weeklyLimit: 5, monthlyLimit: 18, ytdIncome: 520000, allowedShifts: ['early','day','evening'] },
+        { id: 's4', name: '高橋 大樹', role: '大人', hourlyWage: 1100, weeklyLimit: 5, monthlyLimit: 20, ytdIncome: 610000, allowedShifts: ['evening','night'] },
+        { id: 's5', name: '加藤 優太', role: '大人', hourlyWage: 1080, weeklyLimit: 5, monthlyLimit: 20, ytdIncome: 590000, allowedShifts: ['early','day','evening'] },
+        { id: 's6', name: '伊藤 翔太', role: '高校生', hourlyWage: 1000, weeklyLimit: 4, monthlyLimit: 16, ytdIncome: 320000, allowedShifts: ['early','day','evening'] },
+        { id: 's7', name: '渡辺 結衣', role: '高校生', hourlyWage: 1000, weeklyLimit: 4, monthlyLimit: 16, ytdIncome: 290000, allowedShifts: ['day','evening'] },
+        { id: 's8', name: '山本 拓海', role: '高校生', hourlyWage: 1000, weeklyLimit: 4, monthlyLimit: 16, ytdIncome: 310000, allowedShifts: ['early','day'] },
+        { id: 's9', name: '中村 あおい', role: '新人', hourlyWage: 980, weeklyLimit: 4, monthlyLimit: 16, ytdIncome: 180000, allowedShifts: ['early','day','evening'] },
+        { id: 's10', name: '小林 陸', role: '新人', hourlyWage: 1050, weeklyLimit: 4, monthlyLimit: 16, ytdIncome: 210000, allowedShifts: ['evening','night'] }
+      ];
+
+      // Add routine for each staff (default normal, with realistic fixed off days)
+      sampleStaff.forEach((s, idx) => {
+        s.routine = {};
+        for (let dow = 0; dow < 7; dow++) {
+          s.routine[dow] = { type: 'normal' };
+        }
+      });
+      // Specific routine flavors
+      sampleStaff[0].routine[3] = { type: 'fixed_off' }; // Sato off Thu
+      sampleStaff[1].routine[1] = { type: 'fixed_off' }; // Tanaka off Tue
+      sampleStaff[5].routine[0] = { type: 'fixed_off' }; // Ito off Mon
+
+      return {
+        startDate: '2026-12-01',
+        requiredCounts: { early: 1, day: 2, evening: 2, night: 1 },
+        busyDays: { '2026-12-06': { evening: 1 } },
+        staff: sampleStaff,
+        offRequests: {
+          's3': { '2026-12-05': { type: 'off' } },
+          's6': { '2026-12-03': { type: 'off' } }
+        },
+        shiftAssignments: {}
+      };
+    }
+
+    // Load & Sanitize State
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = sanitizeState(parsed);
+        } else {
+          state = getDefaultState();
+        }
+      } catch (e) {
+        console.error("State loading error:", e);
+        state = getDefaultState();
+      }
+
+      if (state.staff.length > 0 && !selectedStaffId) {
+        selectedStaffId = state.staff[0].id;
+      }
+
+      saveState();
+    }
+
+    function sanitizeState(parsed) {
+      const def = getDefaultState();
+      if (!parsed || typeof parsed !== 'object') return def;
+
+      parsed.startDate = parsed.startDate || def.startDate;
+      parsed.requiredCounts = Object.assign({}, def.requiredCounts, parsed.requiredCounts);
+      parsed.busyDays = parsed.busyDays || {};
+      parsed.offRequests = parsed.offRequests || {};
+      parsed.shiftAssignments = parsed.shiftAssignments || {};
+
+      if (!Array.isArray(parsed.staff) || parsed.staff.length === 0) {
+        parsed.staff = def.staff;
+      } else {
+        parsed.staff = parsed.staff.map((s, idx) => {
+          return {
+            id: s.id || 's_' + idx,
+            name: s.name || ('スタッフ' + (idx + 1)),
+            role: ROLES[s.role] ? s.role : '大人',
+            hourlyWage: Number(s.hourlyWage) || 1050,
+            weeklyLimit: Number(s.weeklyLimit) || 5,
+            monthlyLimit: Number(s.monthlyLimit) || 20,
+            ytdIncome: Number(s.ytdIncome) || 0,
+            allowedShifts: Array.isArray(s.allowedShifts) && s.allowedShifts.length > 0 ? s.allowedShifts : ['early','day','evening'],
+            routine: s.routine || { 0:{type:'normal'},1:{type:'normal'},2:{type:'normal'},3:{type:'normal'},4:{type:'normal'},5:{type:'normal'},6:{type:'normal'} }
+          };
+        });
+      }
+      return parsed;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error("Save error:", e);
+      }
+    }
+
+    function resetToSampleData() {
+      if (confirm('初期サンプルデータに戻しますか？（現在のシフトや登録情報はリセットされます）')) {
+        state = getDefaultState();
+        selectedStaffId = state.staff[0].id;
+        saveState();
+        renderAll();
+        showToast('🔄 サンプルデータを復元しました', 'info');
+      }
+    }
+
+    // ==========================================
+    // 2. DATE & UTILITY FUNCTIONS
+    // ==========================================
+    function get14Days(startStr) {
+      const dates = [];
+      const base = new Date(startStr + 'T00:00:00');
+      for (let i = 0; i < 14; i++) {
+        const d = new Date(base);
+        d.setDate(base.getDate() + i);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        dates.push(`${yyyy}-${mm}-${dd}`);
+      }
+      return dates;
+    }
+
+    function formatDateDisplay(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      const mm = d.getMonth() + 1;
+      const dd = d.getDate();
+      const dowIdx = (d.getDay() + 6) % 7; // 0=Mon, 6=Sun
+      const dowStr = WEEKDAYS[dowIdx];
+      let colorClass = 'text-slate-800';
+      if (dowIdx === 5) colorClass = 'text-blue-600 font-bold';
+      if (dowIdx === 6) colorClass = 'text-red-600 font-bold';
+      return { mm, dd, dowStr, dowIdx, full: `${mm}/${dd} (${dowStr})`, colorClass };
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      let bg = 'bg-slate-900 text-white';
+      if (type === 'success') bg = 'bg-emerald-600 text-white';
+      if (type === 'warning') bg = 'bg-amber-500 text-white';
+      if (type === 'error') bg = 'bg-red-600 text-white';
+
+      toast.className = `${bg} p-3 rounded-xl shadow-xl text-xs font-bold transition-all transform translate-y-[-10px] opacity-0 flex items-center justify-between pointer-events-auto`;
+      toast.innerHTML = `
+        <span>${message}</span>
+        <button onclick="this.parentElement.remove()" class="ml-2 text-white/80 hover:text-white">✕</button>
+      `;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.remove('translate-y-[-10px]', 'opacity-0');
+      }, 10);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    function openModal(id) {
+      document.getElementById(id)?.classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id)?.classList.add('hidden');
+    }
+
+    // ==========================================
+    // 3. TAB 1: お休み希望 & 特別設定 RENDERERS & HANDLERS
+    // ==========================================
+    function switchOffSegment(seg) {
+      const btnOff = document.getElementById('seg-btn-off');
+      const btnSpec = document.getElementById('seg-btn-special');
+      const contentOff = document.getElementById('segment-off-content');
+      const contentSpec = document.getElementById('segment-special-content');
+
+      if (seg === 'off') {
+        btnOff.className = 'flex-1 py-1.5 text-xs font-bold rounded-lg text-blue-700 bg-white shadow-sm transition';
+        btnSpec.className = 'flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-500 transition';
+        contentOff.classList.remove('hidden');
+        contentSpec.classList.add('hidden');
+      } else {
+        btnSpec.className = 'flex-1 py-1.5 text-xs font-bold rounded-lg text-blue-700 bg-white shadow-sm transition';
+        btnOff.className = 'flex-1 py-1.5 text-xs font-bold rounded-lg text-slate-500 transition';
+        contentSpec.classList.remove('hidden');
+        contentOff.classList.add('hidden');
+        renderSpecialSegment();
+      }
+    }
+
+    function renderOffTab() {
+      if (!selectedStaffId && state.staff.length > 0) {
+        selectedStaffId = state.staff[0].id;
+      }
+      renderStaffPills();
+      renderSelectedStaffOffHeader();
+      renderOffDayLists();
+    }
+
+    function renderStaffPills() {
+      const container = document.getElementById('staff-pill-container');
+      if (!container) return;
+      const dates = get14Days(state.startDate);
+
+      container.innerHTML = state.staff.map(s => {
+        const isSelected = s.id === selectedStaffId;
+        const roleInfo = ROLES[s.role] || ROLES['大人'];
+
+        // Count off requests for this staff
+        let offCount = 0;
+        dates.forEach(dStr => {
+          const req = state.offRequests[s.id]?.[dStr];
+          if (req && req.type === 'off') offCount++;
+        });
+
+        const activeClass = isSelected 
+          ? 'bg-blue-600 text-white shadow-md ring-2 ring-blue-400' 
+          : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50';
+
+        return `
+          <button onclick="selectStaffForOff('${s.id}')" class="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition ${activeClass}">
+            <i class="fa-solid ${roleInfo.icon}"></i>
+            <span>${s.name}</span>
+            ${offCount > 0 ? `<span class="${isSelected ? 'bg-white text-blue-700' : 'bg-red-100 text-red-600'} text-[10px] px-1.5 py-0.2 rounded-full font-mono">${offCount}休</span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('off-summary-count').textContent = `全${state.staff.length}名`;
+    }
+
+    function selectStaffForOff(staffId) {
+      selectedStaffId = staffId;
+      renderOffTab();
+    }
+
+    function renderSelectedStaffOffHeader() {
+      const header = document.getElementById('staff-off-header-bar');
+      if (!header) return;
+
+      const staff = state.staff.find(s => s.id === selectedStaffId);
+      if (!staff) {
+        header.innerHTML = `<span class="text-xs text-slate-400">スタッフを選択してください</span>`;
+        return;
+      }
+
+      const roleInfo = ROLES[staff.role] || ROLES['大人'];
+      const allowedNames = staff.allowedShifts.map(sk => SHIFTS[sk]?.name || sk).join(' / ');
+
+      header.innerHTML = `
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center text-white text-base">
+            <i class="fa-solid ${roleInfo.icon}"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm">${staff.name}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-bold border ${roleInfo.badgeClass}">${staff.role}</span>
+            </div>
+            <p class="text-[11px] text-slate-300">出勤上限: 週${staff.weeklyLimit}日 / 可能時間: ${allowedNames}</p>
+          </div>
+        </div>
+        <button onclick="openRoutineModal('${staff.id}')" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow transition flex items-center gap-1">
+          <i class="fa-solid fa-gear"></i> ルーティン
+        </button>
+      `;
+    }
+
+    function renderOffDayLists() {
+      const dates = get14Days(state.startDate);
+      const week1Dates = dates.slice(0, 7);
+      const week2Dates = dates.slice(7, 14);
+
+      const w1Range = formatDateDisplay(week1Dates[0]).full + ' 〜 ' + formatDateDisplay(week1Dates[6]).full;
+      const w2Range = formatDateDisplay(week2Dates[0]).full + ' 〜 ' + formatDateDisplay(week2Dates[6]).full;
+      document.getElementById('week1-range-label').textContent = w1Range;
+      document.getElementById('week2-range-label').textContent = w2Range;
+
+      const staff = state.staff.find(s => s.id === selectedStaffId);
+      if (!staff) return;
+
+      document.getElementById('week1-off-list').innerHTML = week1Dates.map(dStr => renderSingleOffRow(staff, dStr)).join('');
+      document.getElementById('week2-off-list').innerHTML = week2Dates.map(dStr => renderSingleOffRow(staff, dStr)).join('');
+    }
+
+    function renderSingleOffRow(staff, dateStr) {
+      const f = formatDateDisplay(dateStr);
+      const dowIdx = f.dowIdx;
+
+      // Routine status
+      const routine = staff.routine?.[dowIdx] || { type: 'normal' };
+      const isFixedOffRoutine = routine.type === 'fixed_off';
+
+      // Custom off request state for this date
+      const req = state.offRequests[staff.id]?.[dateStr];
+
+      let buttonHtml = '';
+
+      if (req && req.type === 'override') {
+        // Day-specific time override
+        const slotsText = (req.slots || []).map(sk => SHIFTS[sk]?.name).join('・');
+        buttonHtml = `
+          <button onclick="toggleOffStatus('${staff.id}', '${dateStr}')" class="w-full py-2 px-3 rounded-xl bg-blue-50 text-blue-700 border border-blue-300 font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+            <i class="fa-solid fa-clock"></i>
+            <span>指定: ${slotsText || '一部時間'}</span>
+          </button>
+        `;
+      } else if (isFixedOffRoutine) {
+        // Routine is fixed off
+        const isExtraOk = req && req.type === 'extra_ok';
+        if (isExtraOk) {
+          buttonHtml = `
+            <button onclick="toggleOffStatus('${staff.id}', '${dateStr}')" class="w-full py-2 px-3 rounded-xl bg-amber-100 text-amber-800 border border-amber-300 font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+              <i class="fa-solid fa-sparkles text-amber-500"></i>
+              <span>✨ 臨時出勤OK</span>
+            </button>
+          `;
+        } else {
+          buttonHtml = `
+            <button onclick="toggleOffStatus('${staff.id}', '${dateStr}')" class="w-full py-2 px-3 rounded-xl bg-slate-100 text-slate-500 border border-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <i class="fa-solid fa-ban text-slate-400"></i>
+              <span>休 固定休</span>
+            </button>
+          `;
+        }
+      } else {
+        // Normal routine day
+        const isOff = req && req.type === 'off';
+        if (isOff) {
+          buttonHtml = `
+            <button onclick="toggleOffStatus('${staff.id}', '${dateStr}')" class="w-full py-2 px-3 rounded-xl bg-red-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-red-500/20 active:scale-95 transition">
+              <i class="fa-solid fa-xmark text-sm"></i>
+              <span>✕ 休み希望</span>
+            </button>
+          `;
+        } else {
+          buttonHtml = `
+            <button onclick="toggleOffStatus('${staff.id}', '${dateStr}')" class="w-full py-2 px-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <i class="fa-solid fa-circle-check text-emerald-500"></i>
+              <span>○ 出勤OK</span>
+            </button>
+          `;
+        }
+      }
+
+      return `
+        <div class="p-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 transition">
+          <!-- Left: Date -->
+          <div class="w-28 flex items-center gap-1.5">
+            <span class="text-xs font-bold ${f.colorClass}">${f.full}</span>
+          </div>
+
+          <!-- Middle: Large Tap Toggle Button -->
+          <div class="flex-1">
+            ${buttonHtml}
+          </div>
+
+          <!-- Right: Dedicated Time Override Button -->
+          <div>
+            <button onclick="openDayOverrideModal('${staff.id}', '${dateStr}')" class="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-600 border border-slate-200 transition text-xs font-semibold flex items-center gap-1" title="この日だけ時間指定">
+              <i class="fa-solid fa-clock"></i>
+              <span class="hidden sm:inline">時間指定</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleOffStatus(staffId, dateStr) {
+      if (!state.offRequests[staffId]) state.offRequests[staffId] = {};
+      const staff = state.staff.find(s => s.id === staffId);
+      if (!staff) return;
+
+      const dowIdx = (new Date(dateStr + 'T00:00:00').getDay() + 6) % 7;
+      const isFixedOffRoutine = staff.routine?.[dowIdx]?.type === 'fixed_off';
+      const req = state.offRequests[staffId][dateStr];
+
+      if (req && req.type === 'override') {
+        // Toggle from override to off
+        state.offRequests[staffId][dateStr] = { type: 'off' };
+      } else if (isFixedOffRoutine) {
+        if (req && req.type === 'extra_ok') {
+          delete state.offRequests[staffId][dateStr];
+        } else {
+          state.offRequests[staffId][dateStr] = { type: 'extra_ok' };
+        }
+      } else {
+        if (req && req.type === 'off') {
+          delete state.offRequests[staffId][dateStr];
+        } else {
+          state.offRequests[staffId][dateStr] = { type: 'off' };
+        }
+      }
+
+      saveState();
+      renderOffTab();
+      renderScheduleTab();
+    }
+
+    function openDayOverrideModal(staffId, dateStr) {
+      currentEditingStaffId = staffId;
+      currentOverrideDate = dateStr;
+
+      const staff = state.staff.find(s => s.id === staffId);
+      const f = formatDateDisplay(dateStr);
+      document.getElementById('modal-override-title').textContent = `${staff.name} さんの時間指定`;
+      document.getElementById('modal-override-subtitle').textContent = `${f.full} の勤務枠`;
+
+      const req = state.offRequests[staffId]?.[dateStr];
+      const activeSlots = (req && req.type === 'override') ? (req.slots || []) : staff.allowedShifts;
+
+      document.getElementById('chk-override-early').checked = activeSlots.includes('early');
+      document.getElementById('chk-override-day').checked = activeSlots.includes('day');
+      document.getElementById('chk-override-evening').checked = activeSlots.includes('evening');
+      document.getElementById('chk-override-night').checked = activeSlots.includes('night');
+
+      // High school night disabled
+      const lblNight = document.getElementById('lbl-override-night');
+      const chkNight = document.getElementById('chk-override-night');
+      if (staff.role === '高校生') {
+        chkNight.checked = false;
+        chkNight.disabled = true;
+        lblNight.classList.add('opacity-40');
+      } else {
+        chkNight.disabled = false;
+        lblNight.classList.remove('opacity-40');
+      }
+
+      openModal('modal-day-override');
+    }
+
+    function saveDayOverride() {
+      if (!currentEditingStaffId || !currentOverrideDate) return;
+      if (!state.offRequests[currentEditingStaffId]) state.offRequests[currentEditingStaffId] = {};
+
+      const slots = [];
+      if (document.getElementById('chk-override-early').checked) slots.push('early');
+      if (document.getElementById('chk-override-day').checked) slots.push('day');
+      if (document.getElementById('chk-override-evening').checked) slots.push('evening');
+      if (document.getElementById('chk-override-night').checked) slots.push('night');
+
+      if (slots.length === 0) {
+        // If all unchecked, treat as off
+        state.offRequests[currentEditingStaffId][currentOverrideDate] = { type: 'off' };
+      } else {
+        state.offRequests[currentEditingStaffId][currentOverrideDate] = { type: 'override', slots };
+      }
+
+      saveState();
+      closeModal('modal-day-override');
+      renderOffTab();
+      renderScheduleTab();
+      showToast('⏰ 時間指定を更新しました', 'success');
+    }
+
+    function clearDayOverride() {
+      if (!currentEditingStaffId || !currentOverrideDate) return;
+      if (state.offRequests[currentEditingStaffId]) {
+        delete state.offRequests[currentEditingStaffId][currentOverrideDate];
+      }
+      saveState();
+      closeModal('modal-day-override');
+      renderOffTab();
+      renderScheduleTab();
+    }
+
+    function renderSpecialSegment() {
+      const dates = get14Days(state.startDate);
+      const daySelect = document.getElementById('busy-day-select');
+      if (daySelect) {
+        daySelect.innerHTML = dates.map(dStr => {
+          const f = formatDateDisplay(dStr);
+          return `<option value="${dStr}">${f.full}</option>`;
+        }).join('');
+      }
+
+      renderBusyDayList();
+    }
+
+    function addBusyDaySetting() {
+      const dateStr = document.getElementById('busy-day-select').value;
+      const slotKey = document.getElementById('busy-slot-select').value;
+      if (!dateStr || !slotKey) return;
+
+      if (!state.busyDays[dateStr]) state.busyDays[dateStr] = {};
+      state.busyDays[dateStr][slotKey] = (state.busyDays[dateStr][slotKey] || 0) + 1;
+
+      saveState();
+      renderBusyDayList();
+      renderScheduleTab();
+      showToast('✨ 繁忙日増員設定を追加しました', 'success');
+    }
+
+    function renderBusyDayList() {
+      const container = document.getElementById('busy-day-list');
+      if (!container) return;
+
+      const entries = [];
+      Object.keys(state.busyDays).forEach(dStr => {
+        const slots = state.busyDays[dStr];
+        Object.keys(slots).forEach(sk => {
+          const extra = slots[sk];
+          if (extra > 0) {
+            entries.push({ dateStr: dStr, slotKey: sk, count: extra });
+          }
+        });
+      });
+
+      if (entries.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 italic">登録された増員設定はありません</p>`;
+        return;
+      }
+
+      container.innerHTML = entries.map(item => {
+        const f = formatDateDisplay(item.dateStr);
+        const slotName = SHIFTS[item.slotKey]?.name;
+        return `
+          <div class="flex items-center justify-between p-2 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900">
+            <span><b>${f.full}</b> の【${slotName}】: +${item.count}名 増員</span>
+            <button onclick="removeBusyDaySetting('${item.dateStr}', '${item.slotKey}')" class="text-red-500 font-bold hover:text-red-700 text-xs px-2">削除</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function removeBusyDaySetting(dateStr, slotKey) {
+      if (state.busyDays[dateStr] && state.busyDays[dateStr][slotKey]) {
+        delete state.busyDays[dateStr][slotKey];
+        if (Object.keys(state.busyDays[dateStr]).length === 0) delete state.busyDays[dateStr];
+      }
+      saveState();
+      renderBusyDayList();
+      renderScheduleTab();
+    }
+
+    // ==========================================
+    // 4. TAB 2: シフト表 RENDERERS & AUTO-GENERATOR
+    // ==========================================
+    function switchScheduleWeek(weekNum) {
+      activeScheduleWeek = weekNum;
+      document.getElementById('week-tab-1').className = weekNum === 1
+        ? 'px-3 py-1.5 text-xs font-bold rounded-xl bg-blue-600 text-white shadow-sm transition'
+        : 'px-3 py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+
+      document.getElementById('week-tab-2').className = weekNum === 2
+        ? 'px-3 py-1.5 text-xs font-bold rounded-xl bg-blue-600 text-white shadow-sm transition'
+        : 'px-3 py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+
+      renderScheduleTab();
+    }
+
+    function renderScheduleTab() {
+      const dates = get14Days(state.startDate);
+      const weekDates = activeScheduleWeek === 1 ? dates.slice(0, 7) : dates.slice(7, 14);
+      const tbody = document.getElementById('schedule-table-body');
+      if (!tbody) return;
+
+      let totalWarnings = 0;
+
+      tbody.innerHTML = weekDates.map(dStr => {
+        const f = formatDateDisplay(dStr);
+        const slotsHtml = Object.keys(SHIFTS).map(slotKey => {
+          const key = `${dStr}_${slotKey}`;
+          const assigned = state.shiftAssignments[key] || [];
+          const req = (state.requiredCounts[slotKey] || 1) + (state.busyDays[dStr]?.[slotKey] || 0);
+          const isShortage = assigned.length < req;
+
+          // Rule Violation Checks
+          const assignedStaff = assigned.map(a => state.staff.find(s => s.id === a.staffId)).filter(Boolean);
+          const hasLeader = assignedStaff.some(s => ROLES[s.role]?.isLeader);
+          const highSchoolOnly = assignedStaff.length > 0 && assignedStaff.every(s => s.role === '高校生');
+          const soloTrainee = assignedStaff.length === 1 && assignedStaff[0].role === '新人';
+
+          let warningBadges = '';
+          if (assignedStaff.length > 0) {
+            if (!hasLeader) {
+              warningBadges += `<span class="bg-red-100 text-red-700 text-[9px] font-bold px-1 rounded block mt-0.5">⚠️責任者不在</span>`;
+              totalWarnings++;
+            }
+            if (highSchoolOnly) {
+              warningBadges += `<span class="bg-pink-100 text-pink-700 text-[9px] font-bold px-1 rounded block mt-0.5">⚠️高校生のみ</span>`;
+            }
+            if (soloTrainee) {
+              warningBadges += `<span class="bg-emerald-100 text-emerald-800 text-[9px] font-bold px-1 rounded block mt-0.5">⚠️新人単独</span>`;
+            }
+          }
+
+          const chips = assignedStaff.map(s => {
+            const rInfo = ROLES[s.role] || ROLES['大人'];
+            return `
+              <span class="inline-flex items-center gap-1 bg-white border border-slate-200 text-slate-800 px-1.5 py-0.5 rounded text-[11px] font-bold shadow-xs">
+                <i class="fa-solid ${rInfo.icon} text-[9px] text-slate-500"></i>
+                ${s.name.split(' ')[0]}
+              </span>
+            `;
+          }).join(' ');
+
+          return `
+            <td onclick="openCellDetailModal('${key}')" class="p-1.5 border-l border-slate-200 align-top cursor-pointer hover:bg-blue-50/50 transition">
+              <div class="min-h-[44px]">
+                <div class="flex flex-wrap gap-1">
+                  ${chips}
+                </div>
+                ${isShortage ? `<span class="inline-block bg-amber-100 text-amber-800 text-[9px] font-bold px-1 rounded mt-1">不足: ${assigned.length}/${req}</span>` : ''}
+                ${warningBadges}
+              </div>
+            </td>
+          `;
+        }).join('');
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="p-2 text-center font-bold bg-slate-50 border-b border-slate-200">
+              <span class="block ${f.colorClass} text-xs">${f.full}</span>
+            </td>
+            ${slotsHtml}
+          </tr>
+        `;
+      }).join('');
+
+      // Warning Banner Update
+      const banner = document.getElementById('schedule-warning-banner');
+      if (banner) {
+        if (totalWarnings > 0) {
+          banner.classList.remove('hidden');
+          document.getElementById('schedule-warning-text').textContent = `現在、${totalWarnings}箇所のシフト枠で責任者不在などの警告が発生しています。`;
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+    }
+
+    function clearSchedule() {
+      if (confirm('シフト表を全てクリアしますか？')) {
+        state.shiftAssignments = {};
+        saveState();
+        renderScheduleTab();
+        showToast('シフト表をクリアしました', 'info');
+      }
+    }
+
+    // ==========================================
+    // 5. RELIABLE 100% BUG-FREE AUTO-GENERATION ALGORITHM
+    // ==========================================
+    function autoGenerateShifts() {
+      try {
+        state.shiftAssignments = {};
+        const dates = get14Days(state.startDate);
+
+        let totalRequired = 0;
+        let totalAssigned = 0;
+
+        // Helper: Get total shifts assigned to a staff in a 2-week range or specific week
+        function getStaffAssignedCount(staffId, startIdx = 0, endIdx = 13) {
+          let count = 0;
+          for (let i = startIdx; i <= endIdx; i++) {
+            const dStr = dates[i];
+            for (const slotKey of Object.keys(SHIFTS)) {
+              const list = state.shiftAssignments[`${dStr}_${slotKey}`] || [];
+              if (list.some(a => a.staffId === staffId)) count++;
+            }
+          }
+          return count;
+        }
+
+        // Helper: Check if staff is assigned on date
+        function isStaffAssignedOnDate(staffId, dateStr) {
+          for (const slotKey of Object.keys(SHIFTS)) {
+            const list = state.shiftAssignments[`${dateStr}_${slotKey}`] || [];
+            if (list.some(a => a.staffId === staffId)) return true;
+          }
+          return false;
+        }
+
+        // Helper: Check overnight rest rule (night on D-1 => no early/day on D)
+        function hasOvernightRestConflict(staffId, dateIdx, slotKey) {
+          if (dateIdx === 0) return false;
+          if (slotKey !== 'early' && slotKey !== 'day') return false;
+          const prevDateStr = dates[dateIdx - 1];
+          const prevNightList = state.shiftAssignments[`${prevDateStr}_night`] || [];
+          return prevNightList.some(a => a.staffId === staffId);
+        }
+
+        // Helper: Comprehensive Availability Check
+        function isStaffAvailable(staff, dateStr, dateIdx, slotKey) {
+          // 1. High school night restriction
+          if (staff.role === '高校生' && slotKey === 'night') return false;
+
+          // 2. Already assigned on this date?
+          if (isStaffAssignedOnDate(staff.id, dateStr)) return false;
+
+          // 3. Overnight rest conflict
+          if (hasOvernightRestConflict(staff.id, dateIdx, slotKey)) return false;
+
+          // 4. Weekly & Monthly limit checks
+          const weekIdx = dateIdx < 7 ? 0 : 1;
+          const weekStartIdx = weekIdx * 7;
+          const weekEndIdx = weekStartIdx + 6;
+          const weekCount = getStaffAssignedCount(staff.id, weekStartIdx, weekEndIdx);
+          if (weekCount >= staff.weeklyLimit) return false;
+
+          const totalCount = getStaffAssignedCount(staff.id, 0, 13);
+          if (totalCount >= staff.monthlyLimit) return false;
+
+          // 5. Off requests check
+          const offReq = state.offRequests[staff.id]?.[dateStr];
+          if (offReq) {
+            if (offReq.type === 'off') return false;
+            if (offReq.type === 'extra_ok') {
+              if (offReq.slots && offReq.slots.length > 0) {
+                return offReq.slots.includes(slotKey);
+              }
+              return staff.allowedShifts.includes(slotKey);
+            }
+            if (offReq.type === 'override') {
+              return offReq.slots.includes(slotKey);
+            }
+          }
+
+          // 6. Routine check
+          const dow = (new Date(dateStr + 'T00:00:00').getDay() + 6) % 7;
+          const r = staff.routine?.[dow] || { type: 'normal' };
+          if (r.type === 'fixed_off') return false;
+          if (r.type === 'slots' && r.allowedSlots) {
+            if (!r.allowedSlots.includes(slotKey)) return false;
+          }
+
+          // 7. Overall allowedShifts check
+          if (!staff.allowedShifts.includes(slotKey)) return false;
+
+          return true;
+        }
+
+        // STEP 1: Assign 1 Leader (店長 or 大人) to every slot that needs staff
+        for (let dIdx = 0; dIdx < dates.length; dIdx++) {
+          const dStr = dates[dIdx];
+          for (const slotKey of Object.keys(SHIFTS)) {
+            const req = (state.requiredCounts[slotKey] || 1) + (state.busyDays[dStr]?.[slotKey] || 0);
+            totalRequired += req;
+            const key = `${dStr}_${slotKey}`;
+            if (!state.shiftAssignments[key]) state.shiftAssignments[key] = [];
+
+            if (req > 0) {
+              // Find candidate leaders sorted by current assigned count
+              const leaderCandidates = state.staff.filter(s =>
+                ROLES[s.role]?.isLeader && isStaffAvailable(s, dStr, dIdx, slotKey)
+              ).sort((a, b) => getStaffAssignedCount(a.id) - getStaffAssignedCount(b.id));
+
+              if (leaderCandidates.length > 0) {
+                const leader = leaderCandidates[0];
+                state.shiftAssignments[key].push({
+                  staffId: leader.id,
+                  startTime: SHIFTS[slotKey].defaultStart,
+                  endTime: SHIFTS[slotKey].defaultEnd,
+                  breakMin: SHIFTS[slotKey].defaultHours > 6 ? 45 : 0
+                });
+                totalAssigned++;
+              }
+            }
+          }
+        }
+
+        // STEP 2: Fill remaining required headcount fairly
+        for (let dIdx = 0; dIdx < dates.length; dIdx++) {
+          const dStr = dates[dIdx];
+          for (const slotKey of Object.keys(SHIFTS)) {
+            const req = (state.requiredCounts[slotKey] || 1) + (state.busyDays[dStr]?.[slotKey] || 0);
+            const key = `${dStr}_${slotKey}`;
+            if (!state.shiftAssignments[key]) state.shiftAssignments[key] = [];
+
+            while (state.shiftAssignments[key].length < req) {
+              const currentList = state.shiftAssignments[key];
+              const hasLeader = currentList.some(a => {
+                const s = state.staff.find(x => x.id === a.staffId);
+                return s && ROLES[s.role]?.isLeader;
+              });
+
+              // Filter candidate staff
+              const candidates = state.staff.filter(s => {
+                if (!isStaffAvailable(s, dStr, dIdx, slotKey)) return false;
+
+                // Rule: Do not leave High Schoolers alone without leader
+                if (!hasLeader && s.role === '高校生' && currentList.length > 0 && currentList.every(a => state.staff.find(x => x.id === a.staffId)?.role === '高校生')) {
+                  return false;
+                }
+                return true;
+              }).sort((a, b) => {
+                const countA = getStaffAssignedCount(a.id);
+                const countB = getStaffAssignedCount(b.id);
+                if (countA !== countB) return countA - countB;
+
+                // Prioritize leaders if no leader present yet
+                if (!hasLeader) {
+                  const aIsLeader = ROLES[a.role]?.isLeader ? 1 : 0;
+                  const bIsLeader = ROLES[b.role]?.isLeader ? 1 : 0;
+                  if (aIsLeader !== bIsLeader) return bIsLeader - aIsLeader;
+                }
+                return 0;
+              });
+
+              if (candidates.length === 0) break; // Cannot fill further
+
+              const chosen = candidates[0];
+              state.shiftAssignments[key].push({
+                staffId: chosen.id,
+                startTime: SHIFTS[slotKey].defaultStart,
+                endTime: SHIFTS[slotKey].defaultEnd,
+                breakMin: SHIFTS[slotKey].defaultHours > 6 ? 45 : 0
+              });
+              totalAssigned++;
+            }
+          }
+        }
+
+        saveState();
+        renderScheduleTab();
+
+        const missing = totalRequired - totalAssigned;
+        if (missing === 0) {
+          showToast(`✅ 自動生成完了！（割当: ${totalAssigned}/${totalRequired}枠・不足: 0枠）`, 'success');
+        } else {
+          showToast(`⚠️ 自動生成完了（割当: ${totalAssigned}/${totalRequired}枠・不足: ${missing}枠）`, 'warning');
+        }
+      } catch (err) {
+        console.error("Auto generation failure:", err);
+        showToast(`❌ 生成エラー: ${err.message}`, 'error');
+      }
+    }
+
+    // ==========================================
+    // 6. CELL DETAIL MODAL (FINE-TUNING & MANUAL ASSIGN)
+    // ==========================================
+    function openCellDetailModal(cellKey) {
+      currentCellModalKey = cellKey;
+      const [dateStr, slotKey] = cellKey.split('_');
+      const f = formatDateDisplay(dateStr);
+      const slot = SHIFTS[slotKey];
+
+      document.getElementById('modal-cell-title').textContent = `${f.full} 【${slot.name}】編集`;
+      document.getElementById('modal-cell-subtitle').textContent = `標準時間: ${slot.time}`;
+
+      renderCellAssignedStaff();
+      renderCellCandidateStaff();
+      openModal('modal-cell-detail');
+    }
+
+    function renderCellAssignedStaff() {
+      const container = document.getElementById('modal-assigned-staff-list');
+      if (!container || !currentCellModalKey) return;
+
+      const assigned = state.shiftAssignments[currentCellModalKey] || [];
+      if (assigned.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 italic bg-slate-50 p-2 rounded-xl border border-slate-200">割り当てられているスタッフはいません</p>`;
+        return;
+      }
+
+      container.innerHTML = assigned.map((item, idx) => {
+        const staff = state.staff.find(s => s.id === item.staffId);
+        if (!staff) return '';
+        const roleInfo = ROLES[staff.role] || ROLES['大人'];
+
+        // Calculate hours
+        const netHours = calculateNetHours(item.startTime, item.endTime, item.breakMin);
+
+        return `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2 text-xs">
+            <div class="flex justify-between items-center">
+              <div class="flex items-center gap-1.5 font-bold">
+                <i class="fa-solid ${roleInfo.icon} text-slate-500"></i>
+                <span>${staff.name}</span>
+                <span class="text-[10px] px-1.5 py-0.2 rounded border ${roleInfo.badgeClass}">${staff.role}</span>
+              </div>
+              <button onclick="removeStaffFromCell(${idx})" class="text-red-500 hover:text-red-700 font-bold text-xs">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div>
+                <label class="block text-slate-500 font-bold mb-0.5">開始時間</label>
+                <div class="flex items-center gap-1">
+                  <button onclick="adjustCellTime(${idx}, 'start', -15)" class="px-1.5 py-0.5 bg-slate-200 rounded font-bold text-slate-700">-15</button>
+                  <input type="time" value="${item.startTime}" onchange="updateCellTime(${idx}, 'startTime', this.value)" class="w-full text-center p-1 rounded border border-slate-300 font-bold">
+                  <button onclick="adjustCellTime(${idx}, 'start', 15)" class="px-1.5 py-0.5 bg-slate-200 rounded font-bold text-slate-700">+15</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-slate-500 font-bold mb-0.5">終了時間</label>
+                <div class="flex items-center gap-1">
+                  <button onclick="adjustCellTime(${idx}, 'end', -15)" class="px-1.5 py-0.5 bg-slate-200 rounded font-bold text-slate-700">-15</button>
+                  <input type="time" value="${item.endTime}" onchange="updateCellTime(${idx}, 'endTime', this.value)" class="w-full text-center p-1 rounded border border-slate-300 font-bold">
+                  <button onclick="adjustCellTime(${idx}, 'end', 15)" class="px-1.5 py-0.5 bg-slate-200 rounded font-bold text-slate-700">+15</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-between items-center pt-1 border-t border-slate-200 text-[11px]">
+              <div class="flex items-center gap-1">
+                <span class="text-slate-500">休憩:</span>
+                <select onchange="updateCellBreak(${idx}, this.value)" class="p-1 rounded border border-slate-300 bg-white font-bold">
+                  <option value="0" ${item.breakMin === 0 ? 'selected' : ''}>0分</option>
+                  <option value="30" ${item.breakMin === 30 ? 'selected' : ''}>30分</option>
+                  <option value="45" ${item.breakMin === 45 ? 'selected' : ''}>45分</option>
+                  <option value="60" ${item.breakMin === 60 ? 'selected' : ''}>60分</option>
+                </select>
+              </div>
+              <span class="font-bold text-blue-700">実働: ${netHours} 時間</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCellCandidateStaff() {
+      const container = document.getElementById('modal-candidate-staff-list');
+      if (!container || !currentCellModalKey) return;
+
+      const [dateStr, slotKey] = currentCellModalKey.split('_');
+      const assigned = state.shiftAssignments[currentCellModalKey] || [];
+      const assignedIds = assigned.map(a => a.staffId);
+
+      const availableCandidates = [];
+      const warningCandidates = [];
+
+      state.staff.forEach(s => {
+        if (assignedIds.includes(s.id)) return;
+
+        // Check conditions
+        const isOff = state.offRequests[s.id]?.[dateStr]?.type === 'off';
+        const isNightHS = s.role === '高校生' && slotKey === 'night';
+
+        if (isOff || isNightHS) {
+          warningCandidates.push({ staff: s, reason: isNightHS ? '高校生夜勤不可' : '休み希望日' });
+        } else {
+          availableCandidates.push({ staff: s });
+        }
+      });
+
+      let html = '';
+
+      if (availableCandidates.length > 0) {
+        html += `<div class="text-[10px] font-bold text-emerald-700 mb-1">🟢 おすすめのスタッフ</div>`;
+        html += availableCandidates.map(c => `
+          <button onclick="addStaffToCell('${c.staff.id}')" class="w-full text-left p-2 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 transition flex items-center justify-between text-xs mb-1">
+            <span class="font-bold text-slate-800">${c.staff.name} (${c.staff.role})</span>
+            <span class="text-emerald-600 font-bold text-[11px]">➕ 追加</span>
+          </button>
+        `).join('');
+      }
+
+      if (warningCandidates.length > 0) {
+        html += `<div class="text-[10px] font-bold text-amber-700 mt-2 mb-1">⚠️ 注意が必要なスタッフ</div>`;
+        html += warningCandidates.map(c => `
+          <button onclick="addStaffToCell('${c.staff.id}')" class="w-full text-left p-2 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 transition flex items-center justify-between text-xs mb-1">
+            <span class="font-bold text-slate-600">${c.staff.name} (${c.staff.role})</span>
+            <span class="text-amber-700 text-[10px] font-bold">⚠️ ${c.reason}</span>
+          </button>
+        `).join('');
+      }
+
+      container.innerHTML = html;
+    }
+
+    function addStaffToCell(staffId) {
+      if (!currentCellModalKey) return;
+      const [dateStr, slotKey] = currentCellModalKey.split('_');
+      if (!state.shiftAssignments[currentCellModalKey]) state.shiftAssignments[currentCellModalKey] = [];
+
+      const slot = SHIFTS[slotKey];
+      state.shiftAssignments[currentCellModalKey].push({
+        staffId,
+        startTime: slot.defaultStart,
+        endTime: slot.defaultEnd,
+        breakMin: slot.defaultHours > 6 ? 45 : 0
+      });
+
+      saveState();
+      renderCellAssignedStaff();
+      renderCellCandidateStaff();
+      renderScheduleTab();
+    }
+
+    function removeStaffFromCell(index) {
+      if (!currentCellModalKey || !state.shiftAssignments[currentCellModalKey]) return;
+      state.shiftAssignments[currentCellModalKey].splice(index, 1);
+      saveState();
+      renderCellAssignedStaff();
+      renderCellCandidateStaff();
+      renderScheduleTab();
+    }
+
+    function updateCellTime(index, field, value) {
+      if (!currentCellModalKey || !state.shiftAssignments[currentCellModalKey]) return;
+      state.shiftAssignments[currentCellModalKey][index][field] = value;
+      saveState();
+      renderCellAssignedStaff();
+      renderScheduleTab();
+    }
+
+    function adjustCellTime(index, type, deltaMin) {
+      if (!currentCellModalKey || !state.shiftAssignments[currentCellModalKey]) return;
+      const item = state.shiftAssignments[currentCellModalKey][index];
+      const targetTime = type === 'start' ? item.startTime : item.endTime;
+
+      const [hh, mm] = targetTime.split(':').map(Number);
+      let totalMin = hh * 60 + mm + deltaMin;
+      if (totalMin < 0) totalMin += 24 * 60;
+      totalMin = totalMin % (24 * 60);
+
+      const newHH = String(Math.floor(totalMin / 60)).padStart(2, '0');
+      const newMM = String(totalMin % 60).padStart(2, '0');
+      const newTime = `${newHH}:${newMM}`;
+
+      if (type === 'start') item.startTime = newTime;
+      else item.endTime = newTime;
+
+      saveState();
+      renderCellAssignedStaff();
+      renderScheduleTab();
+    }
+
+    function updateCellBreak(index, value) {
+      if (!currentCellModalKey || !state.shiftAssignments[currentCellModalKey]) return;
+      state.shiftAssignments[currentCellModalKey][index].breakMin = Number(value);
+      saveState();
+      renderCellAssignedStaff();
+      renderScheduleTab();
+    }
+
+    function calculateNetHours(startTime, endTime, breakMin = 0) {
+      const [sh, sm] = startTime.split(':').map(Number);
+      const [eh, em] = endTime.split(':').map(Number);
+      let startTotal = sh * 60 + sm;
+      let endTotal = eh * 60 + em;
+      if (endTotal <= startTotal) endTotal += 24 * 60; // Overnight
+      const diffMin = endTotal - startTotal - breakMin;
+      return Math.max(0, (diffMin / 60)).toFixed(1);
+    }
+
+    // ==========================================
+    // 7. TAB 3: スタッフ管理 RENDERERS & MODALS
+    // ==========================================
+    function renderStaffTab() {
+      const container = document.getElementById('staff-card-list');
+      if (!container) return;
+
+      container.innerHTML = state.staff.map(s => {
+        const roleInfo = ROLES[s.role] || ROLES['大人'];
+
+        // Routine mini preview bar
+        const routineBar = WEEKDAYS.map((dowStr, idx) => {
+          const r = s.routine?.[idx] || { type: 'normal' };
+          let bg = 'bg-emerald-100 text-emerald-800';
+          if (r.type === 'fixed_off') bg = 'bg-slate-200 text-slate-500';
+          return `<span class="w-6 h-6 rounded flex items-center justify-center text-[10px] font-bold ${bg}">${dowStr}</span>`;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">
+            <div class="flex justify-between items-start">
+              <div class="flex items-center gap-2">
+                <div class="w-9 h-9 rounded-full bg-slate-800 text-white flex items-center justify-center text-sm font-bold">
+                  <i class="fa-solid ${roleInfo.icon}"></i>
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <h3 class="font-bold text-sm text-slate-800">${s.name}</h3>
+                    <span class="text-[10px] px-2 py-0.2 rounded font-bold border ${roleInfo.badgeClass}">${s.role}</span>
+                  </div>
+                  <p class="text-xs text-slate-500">時給: <b>${s.hourlyWage.toLocaleString()}円</b> / 週上限: <b>${s.weeklyLimit}日</b></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Routine preview -->
+            <div class="flex items-center justify-between bg-slate-50 p-2 rounded-xl border border-slate-100">
+              <span class="text-[10px] font-bold text-slate-500">基本ルーティン:</span>
+              <div class="flex space-x-1">
+                ${routineBar}
+              </div>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="flex gap-2 pt-1">
+              <button onclick="openRoutineModal('${s.id}')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-1.5 rounded-xl border border-slate-200 transition">
+                📅 ルーティン設定
+              </button>
+              <button onclick="openStaffDetailModal('${s.id}')" class="flex-1 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs py-1.5 rounded-xl border border-blue-200 transition">
+                ⚙️ 詳細・年収
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openAddStaffModal() {
+      document.getElementById('add-staff-name').value = '';
+      document.getElementById('add-staff-wage').value = '1050';
+      openModal('modal-add-staff');
+    }
+
+    function saveNewStaff() {
+      const name = document.getElementById('add-staff-name').value.trim();
+      const role = document.getElementById('add-staff-role').value;
+      const wage = Number(document.getElementById('add-staff-wage').value) || 1050;
+
+      if (!name) {
+        showToast('氏名を入力してください', 'warning');
+        return;
+      }
+
+      const newId = 's_' + Date.now();
+      const newStaff = {
+        id: newId,
+        name,
+        role,
+        hourlyWage: wage,
+        weeklyLimit: 5,
+        monthlyLimit: 20,
+        ytdIncome: 0,
+        allowedShifts: ['early','day','evening','night'],
+        routine: { 0:{type:'normal'},1:{type:'normal'},2:{type:'normal'},3:{type:'normal'},4:{type:'normal'},5:{type:'normal'},6:{type:'normal'} }
+      };
+
+      state.staff.push(newStaff);
+      saveState();
+      closeModal('modal-add-staff');
+      renderStaffTab();
+      renderOffTab();
+      showToast('👤 新規スタッフを追加しました', 'success');
+    }
+
+    // Routine Modal Handlers
+    function openRoutineModal(staffId) {
+      currentEditingStaffId = staffId;
+      const staff = state.staff.find(s => s.id === staffId);
+      if (!staff) return;
+
+      document.getElementById('modal-routine-title').textContent = `${staff.name} さんのルーティン設定`;
+      renderRoutineWeekdayList(staff);
+      openModal('modal-routine');
+    }
+
+    function renderRoutineWeekdayList(staff) {
+      const container = document.getElementById('routine-weekday-list');
+      if (!container) return;
+
+      container.innerHTML = WEEKDAYS.map((dowStr, idx) => {
+        const r = staff.routine?.[idx] || { type: 'normal' };
+        return `
+          <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+            <span class="font-bold w-12 text-slate-700">${dowStr}曜日</span>
+            <select id="routine-dow-${idx}" class="p-1.5 rounded-lg border border-slate-300 bg-white font-bold text-xs">
+              <option value="normal" ${r.type === 'normal' ? 'selected' : ''}>通常 (制限なし)</option>
+              <option value="fixed_off" ${r.type === 'fixed_off' ? 'selected' : ''}>休 固定休</option>
+            </select>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function applyRoutinePreset(presetType) {
+      const staff = state.staff.find(s => s.id === currentEditingStaffId);
+      if (!staff) return;
+
+      for (let dow = 0; dow < 7; dow++) {
+        const sel = document.getElementById(`routine-dow-${dow}`);
+        if (!sel) continue;
+
+        if (presetType === 'all_normal') sel.value = 'normal';
+        if (presetType === 'all_fixed_off') sel.value = 'fixed_off';
+        if (presetType === 'weekday_day') {
+          sel.value = (dow >= 0 && dow <= 4) ? 'normal' : 'fixed_off';
+        }
+        if (presetType === 'weekend_main') {
+          sel.value = (dow === 5 || dow === 6) ? 'normal' : 'fixed_off';
+        }
+      }
+    }
+
+    function saveStaffRoutine() {
+      const staff = state.staff.find(s => s.id === currentEditingStaffId);
+      if (!staff) return;
+
+      if (!staff.routine) staff.routine = {};
+      for (let dow = 0; dow < 7; dow++) {
+        const type = document.getElementById(`routine-dow-${dow}`).value;
+        staff.routine[dow] = { type };
+      }
+
+      saveState();
+      closeModal('modal-routine');
+      renderStaffTab();
+      renderOffTab();
+      showToast('📅 ルーティン設定を更新しました', 'success');
+    }
+
+    // Staff Detail & Tax Wall Modal Handlers
+    function openStaffDetailModal(staffId) {
+      currentEditingStaffId = staffId;
+      const staff = state.staff.find(s => s.id === staffId);
+      if (!staff) return;
+
+      document.getElementById('edit-staff-name').value = staff.name;
+      document.getElementById('edit-staff-role').value = staff.role;
+      document.getElementById('edit-staff-wage').value = staff.hourlyWage;
+      document.getElementById('edit-staff-weekly-limit').value = staff.weeklyLimit;
+      document.getElementById('edit-staff-monthly-limit').value = staff.monthlyLimit;
+      document.getElementById('edit-staff-ytd').value = staff.ytdIncome;
+
+      document.getElementById('edit-shift-early').checked = staff.allowedShifts.includes('early');
+      document.getElementById('edit-shift-day').checked = staff.allowedShifts.includes('day');
+      document.getElementById('edit-shift-evening').checked = staff.allowedShifts.includes('evening');
+      document.getElementById('edit-shift-night').checked = staff.allowedShifts.includes('night');
+
+      renderTaxWallSimulator();
+      openModal('modal-staff-detail');
+    }
+
+    function renderTaxWallSimulator() {
+      const staff = state.staff.find(s => s.id === currentEditingStaffId);
+      if (!staff) return;
+
+      const ytd = Number(document.getElementById('edit-staff-ytd').value) || 0;
+      const wage = Number(document.getElementById('edit-staff-wage').value) || 1050;
+      const wallLimit = Number(document.getElementById('sim-wall-select').value) || 1030000;
+
+      const remainingYen = Math.max(0, wallLimit - ytd);
+      const remainingHours = wage > 0 ? (remainingYen / wage).toFixed(1) : 0;
+      const pct = Math.min(100, (ytd / wallLimit) * 100).toFixed(1);
+
+      document.getElementById('sim-result-box').innerHTML = `
+        <div class="flex justify-between items-center text-xs font-bold">
+          <span>達成率: ${pct}%</span>
+          <span>残り可能枠: ¥${remainingYen.toLocaleString()}</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-700 overflow-hidden">
+          <div class="h-full ${pct > 90 ? 'bg-red-500' : 'bg-gradient-to-r from-blue-400 to-emerald-400'}" style="width: ${pct}%"></div>
+        </div>
+        <p class="text-[11px] text-indigo-200 text-center font-bold">
+          💡 時給 ${wage}円 の場合、あと約 <span class="text-amber-300 font-extrabold text-xs">${remainingHours} 時間</span> 勤務可能
+        </p>
+      `;
+    }
+
+    function saveStaffDetail() {
+      const staff = state.staff.find(s => s.id === currentEditingStaffId);
+      if (!staff) return;
+
+      staff.name = document.getElementById('edit-staff-name').value.trim() || staff.name;
+      staff.role = document.getElementById('edit-staff-role').value;
+      staff.hourlyWage = Number(document.getElementById('edit-staff-wage').value) || 1050;
+      staff.weeklyLimit = Number(document.getElementById('edit-staff-weekly-limit').value) || 5;
+      staff.monthlyLimit = Number(document.getElementById('edit-staff-monthly-limit').value) || 20;
+      staff.ytdIncome = Number(document.getElementById('edit-staff-ytd').value) || 0;
+
+      const allowed = [];
+      if (document.getElementById('edit-shift-early').checked) allowed.push('early');
+      if (document.getElementById('edit-shift-day').checked) allowed.push('day');
+      if (document.getElementById('edit-shift-evening').checked) allowed.push('evening');
+      if (document.getElementById('edit-shift-night').checked) allowed.push('night');
+      staff.allowedShifts = allowed;
+
+      saveState();
+      closeModal('modal-staff-detail');
+      renderStaffTab();
+      renderOffTab();
+      renderScheduleTab();
+      showToast('⚙️ スタッフ情報を更新しました', 'success');
+    }
+
+    function deleteStaff() {
+      if (!currentEditingStaffId) return;
+      if (confirm('このスタッフを削除しますか？')) {
+        state.staff = state.staff.filter(s => s.id !== currentEditingStaffId);
+        saveState();
+        closeModal('modal-staff-detail');
+        renderStaffTab();
+        renderOffTab();
+        renderScheduleTab();
+        showToast('スタッフを削除しました', 'info');
+      }
+    }
+
+    // ==========================================
+    // 8. TAB 4: 画像・設定 RENDERERS & CANVAS PNG GENERATION
+    // ==========================================
+    function updateStartDate(val) {
+      if (!val) return;
+      state.startDate = val;
+      saveState();
+      renderAll();
+      showToast('📅 対象期間の開始日を更新しました', 'info');
+    }
+
+    function updateRequiredCounts() {
+      state.requiredCounts.early = Number(document.getElementById('req-early').value) || 0;
+      state.requiredCounts.day = Number(document.getElementById('req-day').value) || 0;
+      state.requiredCounts.evening = Number(document.getElementById('req-evening').value) || 0;
+      state.requiredCounts.night = Number(document.getElementById('req-night').value) || 0;
+
+      saveState();
+      renderScheduleTab();
+    }
+
+    function generateShiftImages() {
+      drawWeekCanvas(1, 'canvas-week1', 'img-preview-week1');
+      drawWeekCanvas(2, 'canvas-week2', 'img-preview-week2');
+      showToast('🖼️ 高画質画像を更新しました', 'success');
+    }
+
+    function drawWeekCanvas(weekNum, canvasId, imgPreviewId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      const dates = get14Days(state.startDate);
+      const weekDates = weekNum === 1 ? dates.slice(0, 7) : dates.slice(7, 14);
+
+      // Retina scaling factor
+      const scale = 2;
+      const width = 1000;
+      const height = 650;
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      ctx.scale(scale, scale);
+
+      // Background
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+
+      // Header Banner
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, width, 60);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px sans-serif';
+      const rangeText = `${formatDateDisplay(weekDates[0]).full} 〜 ${formatDateDisplay(weekDates[6]).full}`;
+      ctx.fillText(`ShiftCraft Pro - 第${weekNum}週 シフト表 (${rangeText})`, 20, 38);
+
+      // Table Header Row
+      const colWidths = [140, 200, 200, 200, 200];
+      const startX = 20;
+      let startY = 80;
+
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(startX, startY, width - 40, 35);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('日付', startX + 70, startY + 22);
+      ctx.fillText('早朝 (06-13)', startX + 240, startY + 22);
+      ctx.fillText('昼勤 (13-17)', startX + 440, startY + 22);
+      ctx.fillText('夕勤 (17-21:30)', startX + 640, startY + 22);
+      ctx.fillText('夜勤 (21:30-06)', startX + 840, startY + 22);
+
+      startY += 35;
+
+      // Table Rows
+      weekDates.forEach((dStr, rIdx) => {
+        const f = formatDateDisplay(dStr);
+        const rowHeight = 72;
+
+        // Row bg
+        ctx.fillStyle = rIdx % 2 === 0 ? '#f8fafc' : '#ffffff';
+        ctx.fillRect(startX, startY, width - 40, rowHeight);
+
+        // Date Column
+        ctx.fillStyle = f.dowIdx === 5 ? '#2563eb' : (f.dowIdx === 6 ? '#dc2626' : '#0f172a');
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(f.full, startX + 70, startY + 42);
+
+        // Grid lines
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(startX, startY, width - 40, rowHeight);
+
+        // Slot Columns
+        const slotKeys = ['early', 'day', 'evening', 'night'];
+        slotKeys.forEach((sKey, cIdx) => {
+          const cx = startX + 140 + (cIdx * 200);
+          const assigned = state.shiftAssignments[`${dStr}_${sKey}`] || [];
+
+          ctx.textAlign = 'left';
+          let chipY = startY + 16;
+
+          assigned.forEach(item => {
+            const staff = state.staff.find(s => s.id === item.staffId);
+            if (!staff) return;
+
+            // Chip box
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.fillRect(cx + 10, chipY, 180, 22);
+            ctx.strokeRect(cx + 10, chipY, 180, 22);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.fillText(`${staff.name} (${item.startTime}-${item.endTime})`, cx + 18, chipY + 15);
+
+            chipY += 26;
+          });
+        });
+
+        startY += rowHeight;
+      });
+
+      // Footer
+      ctx.fillStyle = '#64748b';
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('Generated by ShiftCraft Pro v6.0', width - 20, height - 15);
+
+      // Data URL preview
+      const dataUrl = canvas.toDataURL('image/png');
+      const previewImg = document.getElementById(imgPreviewId);
+      if (previewImg) previewImg.src = dataUrl;
+    }
+
+    function downloadWeekImage(weekNum) {
+      const canvasId = weekNum === 1 ? 'canvas-week1' : 'canvas-week2';
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+
+      const link = document.createElement('a');
+      link.download = `ShiftCraft_Week${weekNum}_Schedule.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    // ==========================================
+    // 9. TAB SWITCHING & INITIALIZATION
+    // ==========================================
+    function switchTab(tabId) {
+      activeTab = tabId;
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.getElementById(`tab-${tabId}`)?.classList.add('active');
+
+      // Update Nav Buttons
+      ['off', 'schedule', 'staff', 'export'].forEach(t => {
+        const btn = document.getElementById(`nav-${t}`);
+        if (!btn) return;
+        if (t === tabId) {
+          btn.className = 'flex flex-col items-center gap-1 text-blue-400 font-bold';
+        } else {
+          btn.className = 'flex flex-col items-center gap-1 text-slate-400 hover:text-white';
+        }
+      });
+
+      renderAll();
+    }
+
+    function renderAll() {
+      // Header period text
+      const dates = get14Days(state.startDate);
+      const startF = formatDateDisplay(dates[0]);
+      const endF = formatDateDisplay(dates[13]);
+      document.getElementById('header-period-text').textContent = `${startF.full} 〜 ${endF.full}`;
+
+      // Settings Inputs
+      const startDateInput = document.getElementById('input-start-date');
+      if (startDateInput) startDateInput.value = state.startDate;
+
+      document.getElementById('req-early').value = state.requiredCounts.early;
+      document.getElementById('req-day').value = state.requiredCounts.day;
+      document.getElementById('req-evening').value = state.requiredCounts.evening;
+      document.getElementById('req-night').value = state.requiredCounts.night;
+
+      renderOffTab();
+      renderScheduleTab();
+      renderStaffTab();
+      generateShiftImages();
+    }
+
+    // App Initialization
+    window.addEventListener('load', () => {
+      loadState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
